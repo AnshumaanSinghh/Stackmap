@@ -132,10 +132,29 @@ export function globToRegExp(glob) {
   return new RegExp(`${prefix}${re}(/|$)`);
 }
 
-/** Read a text file relative to root. Returns null when missing, too large or binary. */
+const realRoots = new Map();
+
+/** The real path of `rel` when it stays inside root (after symlinks), otherwise null. */
+function insideRoot(root, rel) {
+  let base = realRoots.get(root);
+  if (base === undefined) {
+    base = fs.realpathSync(path.resolve(root));
+    realRoots.set(root, base);
+  }
+  const real = fs.realpathSync(path.resolve(root, rel));
+  const prefix = base.endsWith(path.sep) ? base : base + path.sep; // the root "/" already ends with one
+  return real === base || real.startsWith(prefix) ? real : null;
+}
+
+/**
+ * Read a text file relative to root. Returns null when missing, too large, binary,
+ * or outside root. Paths come from repository content (compose build contexts,
+ * Dockerfile names), so `../` and symlinks must never reach files beyond the project.
+ */
 export function readText(root, rel, maxBytes = 1024 * 1024) {
-  const abs = path.join(root, rel);
   try {
+    const abs = insideRoot(root, rel);
+    if (abs == null) return null;
     const st = fs.statSync(abs);
     if (!st.isFile() || st.size > maxBytes) return null;
     const buf = fs.readFileSync(abs);

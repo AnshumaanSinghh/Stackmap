@@ -167,3 +167,61 @@ test('self-hosting compose files: jobs, opt-in profiles and dev copies are not s
   // A Dockerfile that only packages a migration tool does not turn an imported package into a service.
   assert.equal(byName(g, 'db').kind, 'library');
 });
+
+test('never reads files outside the project, through ../ paths or symlinks', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const { readText } = await import('../src/scan/files.js');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stackmap-escape-'));
+  try {
+    const outside = path.join(tmp, 'outside');
+    const repo = path.join(tmp, 'repo');
+    fs.mkdirSync(outside);
+    fs.mkdirSync(path.join(repo, 'app'), { recursive: true });
+    fs.writeFileSync(path.join(outside, 'Dockerfile'), 'FROM postgres:16\n');
+    fs.writeFileSync(path.join(outside, 'secret.txt'), 'TOKEN=do-not-read\n');
+    fs.symlinkSync(path.join(outside, 'secret.txt'), path.join(repo, 'link.txt'));
+    fs.symlinkSync(outside, path.join(repo, 'linkdir'));
+    fs.writeFileSync(path.join(repo, 'app', 'package.json'), JSON.stringify({ name: 'app', dependencies: { express: '^5.0.0' } }));
+    fs.writeFileSync(path.join(repo, 'app', 'server.js'), "import express from 'express';\nexpress().listen(3000);\n");
+    // A compose service whose build context points outside the repository.
+    fs.writeFileSync(path.join(repo, 'docker-compose.yml'), 'services:\n  db:\n    build:\n      context: ../outside\n  db2:\n    build:\n      context: linkdir\n');
+
+    assert.equal(readText(repo, '../outside/secret.txt'), null);
+    assert.equal(readText(repo, 'link.txt'), null);
+    assert.equal(readText(repo, 'linkdir/secret.txt'), null);
+    assert.match(readText(repo, 'app/server.js'), /express/);
+
+    const g = scan(repo, { git: false });
+    assert.equal(g.nodes.find((n) => n.name === 'PostgreSQL'), undefined, 'a Dockerfile outside the repo is not read');
+    assert.ok(!JSON.stringify(g).includes('do-not-read'));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('config files that are symlinks to files outside the project are not read', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const { loadConfig } = await import('../src/config.js');
+  const { readText } = await import('../src/scan/files.js');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stackmap-config-'));
+  try {
+    const repo = path.join(tmp, 'repo');
+    fs.mkdirSync(repo);
+    fs.writeFileSync(path.join(tmp, 'secret.txt'), 'TOKEN=do-not-read-secret\n');
+    fs.writeFileSync(path.join(tmp, 'outside.json'), JSON.stringify({ name: 'x', stackmap: { name: 'leaked' } }));
+    fs.symlinkSync(path.join(tmp, 'secret.txt'), path.join(repo, '.stackmap.json'));
+    fs.symlinkSync(path.join(tmp, 'outside.json'), path.join(repo, 'package.json'));
+    const { config, errors } = loadConfig(repo);
+    assert.equal(config.name, null, 'the outside package.json is not applied');
+    assert.ok(!JSON.stringify(errors).includes('do-not'), 'nothing from the outside file appears in warnings');
+    // An explicit --config path is the user's choice and may live outside the project.
+    fs.writeFileSync(path.join(tmp, 'shared.json'), JSON.stringify({ name: 'shared' }));
+    assert.equal(loadConfig(repo, path.join(tmp, 'shared.json')).config.name, 'shared');
+    // A project at the filesystem root can still read its own files.
+    if (fs.existsSync('/etc/hosts')) assert.notEqual(readText('/', 'etc/hosts'), null);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

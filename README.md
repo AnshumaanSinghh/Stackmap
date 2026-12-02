@@ -202,6 +202,8 @@ claude mcp add stackmap -- npx -y stackmap-cli mcp
 
 Prefer plain files? `npx stackmap-cli -f md -o STACK.md` writes an inventory that works well as agent context and as onboarding docs.
 
+Or give your agent the skill: [`skills/stackmap`](skills/stackmap) is a ready-made `SKILL.md` that teaches Claude Code, Cursor, Copilot and other agents when and how to use Stackmap. With it, an agent maps the system before editing, checks what depends on a component before changing it, reviews what a branch adds to the architecture, and keeps the README diagram current. Copy the folder to `.claude/skills/stackmap` in a project, or `~/.claude/skills/stackmap` for every project.
+
 ## How it compares
 
 | | Stackmap | Hand-drawn diagrams | Diagrams as code | AI diagram generators | Import graphs |

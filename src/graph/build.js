@@ -22,7 +22,7 @@ import {
 import { matchesSelector } from './select.js';
 
 export const SCHEMA = 'stackmap/1';
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 
 const CONFIDENCE = { inferred: 1, declared: 2, configured: 3, imported: 4 };
 const MAX_EVIDENCE = 6;

@@ -3,6 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { readText } from './scan/files.js';
 
 export const CONFIG_FILES = ['.stackmap.json', 'stackmap.config.json'];
 
@@ -14,12 +15,21 @@ export function loadConfig(root, explicit) {
   const candidates = explicit ? [explicit] : CONFIG_FILES;
   for (const name of candidates) {
     const file = path.resolve(root, name);
-    if (!fs.existsSync(file)) {
-      if (explicit) errors.push(`Config file not found: ${explicit}`);
-      continue;
+    let text;
+    if (explicit) {
+      // A path the user passed on purpose may live anywhere.
+      if (!fs.existsSync(file)) {
+        errors.push(`Config file not found: ${explicit}`);
+        continue;
+      }
+      text = fs.readFileSync(file, 'utf8');
+    } else {
+      // Files found in the repository are read only if they really are inside it (not a
+      // symlink to somewhere else on the machine).
+      text = readText(root, name);
+      if (text == null) continue;
     }
     try {
-      const text = fs.readFileSync(file, 'utf8');
       const config = JSON.parse(text);
       return { config: normalise(config, errors, text), file: path.relative(root, file) || name, errors };
     } catch (err) {
@@ -28,7 +38,7 @@ export function loadConfig(root, explicit) {
     }
   }
   try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+    const pkg = JSON.parse(readText(root, 'package.json') ?? '');
     if (pkg.stackmap && typeof pkg.stackmap === 'object') {
       return { config: normalise(pkg.stackmap, errors, ''), file: 'package.json', errors };
     }
