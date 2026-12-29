@@ -5,7 +5,7 @@ Thanks for helping. Stackmap is plain JavaScript (ES modules, Node 20+) with zer
 ```bash
 git clone https://github.com/AnshumaanSinghh/Stackmap.git
 cd Stackmap
-npm test                      # node --test, about two seconds
+npm test                      # node --test, a few seconds
 node bin/stackmap.js .        # map any folder
 ```
 

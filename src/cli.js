@@ -44,15 +44,16 @@ Options
 
 Examples
   npx stackmap-cli                         open the map of the current project
-  npx stackmap-cli -f mermaid > arch.mmd   Mermaid text for docs
+  npx stackmap-cli -f mermaid -o arch.mmd  Mermaid text for docs
   npx stackmap-cli -f md -o STACK.md       an inventory with links to the code
   npx stackmap-cli diff origin/main        what this branch changes in the architecture
-  npx stackmap-cli why stripe              where Stripe is used, line by line
+  npx stackmap-cli why stripe              who uses Stripe, with the lines that show it
 
 Docs: https://github.com/AnshumaanSinghh/Stackmap
 `;
 
 const BOOL = new Set(['libraries', 'no-open', 'json', 'check', 'quiet', 'help', 'version', 'no-color', 'no-credit', 'strict']);
+const VALUED = new Set(['format', 'out', 'config', 'file', 'head']);
 const ALIASES = { f: 'format', o: 'out', q: 'quiet', h: 'help', v: 'version' };
 const COMMANDS = new Set(['map', 'readme', 'diff', 'check', 'why', 'mcp', 'help']);
 
@@ -70,6 +71,8 @@ export function parseArgs(argv) {
       if (BOOL.has(k)) {
         opts[k] = v === undefined ? true : v !== 'false';
       } else {
+        // A mistyped flag must not swallow the next argument, or turn "readme --check" into a write.
+        if (!VALUED.has(k)) throw new UsageError(`Unknown option ${a.split('=')[0]}. See: stackmap --help`);
         if (v === undefined) {
           v = argv[i + 1];
           i++;
@@ -230,10 +233,18 @@ export function terminalSummary(graph, c) {
   return `${lines.join('\n')}\n`;
 }
 
+/** The command that opens `file` in the default browser: [program, args, spawn options]. */
+export function openCommand(file, platform = process.platform) {
+  if (platform === 'darwin') return ['open', [file], {}];
+  // `start` runs through cmd.exe, so quote the path ourselves: names may hold spaces, & or ^.
+  if (platform === 'win32') return ['cmd.exe', ['/d', '/s', '/c', `"start "" "${file}""`], { windowsVerbatimArguments: true }];
+  return ['xdg-open', [file], {}];
+}
+
 function openFile(file) {
-  const cmd = process.platform === 'darwin' ? ['open', [file]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', file]] : ['xdg-open', [file]];
+  const [cmd, args, options] = openCommand(path.resolve(file));
   try {
-    const child = execFile(cmd[0], cmd[1], { stdio: 'ignore' }, () => {});
+    const child = execFile(cmd, args, options, () => {});
     child.unref?.();
   } catch {
     /* no browser available */
@@ -264,7 +275,14 @@ function cmdReadme(opts, io, c, log) {
 // ------------------------------------------------------------------ diff
 
 function loadSide(root, ref, opts) {
-  if (ref.endsWith('.json') && fs.existsSync(ref)) return JSON.parse(fs.readFileSync(ref, 'utf8'));
+  if (ref.endsWith('.json') && fs.existsSync(ref)) {
+    const text = fs.readFileSync(ref, 'utf8').replace(/^\uFEFF/, '');
+    try {
+      return JSON.parse(text);
+    } catch (err) {
+      throw new Error(`${ref} is not valid JSON (${err.message}). Save it with: npx stackmap-cli -f json -o ${ref}`);
+    }
+  }
   const exp = exportRef(root, ref);
   try {
     const g = scan(exp.dir, { configFile: opts.config, git: false });
@@ -315,7 +333,12 @@ function terminalDiff(diff, c, baseRef) {
 function cmdCheck(opts, io, c, log) {
   const root = rootOf(opts);
   const graph = doScan(root, opts);
-  const { config } = loadConfig(root, opts.config);
+  const { config, errors, broken } = loadConfig(root, opts.config);
+  if (broken) {
+    // A typo in the config must not switch the rules off without anyone noticing.
+    for (const e of errors) io.err.write(c.red(`  config error: ${e}\n`));
+    return 1;
+  }
   if (!config.rules.length) {
     log(c.yellow('  No rules found. Add "rules" to .stackmap.json, for example:'));
     log(c.dim('    { "rules": [ { "deny": "kind:app -> category:database", "message": "Frontends go through the API" } ] }'));
@@ -330,7 +353,7 @@ function cmdCheck(opts, io, c, log) {
     for (const v of res.violations) {
       const loc = v.evidence ? `${v.evidence.file}:${v.evidence.line}` : '';
       io.out.write(`  ${c.red('✗')} ${v.message}${v.through.length ? c.dim(` (through ${v.through.join(', ')})`) : ''}${loc ? c.dim(`  ${loc}`) : ''}\n`);
-      if (gh && v.evidence) io.out.write(`::error file=${v.evidence.file},line=${v.evidence.line},title=Stackmap rule::${v.message.replace(/\r?\n/g, ' ')}\n`);
+      if (gh && v.evidence) io.out.write(`::error file=${[graph.project.prefix, v.evidence.file].filter(Boolean).join('/')},line=${v.evidence.line},title=Stackmap rule::${v.message.replace(/\r?\n/g, ' ')}\n`);
     }
     if (res.ok) log(c.green(`  ✓ ${res.checked} architecture rule${res.checked === 1 ? '' : 's'} passed`));
     else log(c.red(`  ${res.violations.length} violation${res.violations.length === 1 ? '' : 's'} of ${res.checked} rule${res.checked === 1 ? '' : 's'}`));

@@ -5,6 +5,16 @@ import { fileURLToPath } from 'node:url';
 import { scan, viewGraph } from '../src/index.js';
 
 const fx = (name) => path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', name);
+/** Symlink a file. Returns false where the account may not create symlinks (Windows without Developer Mode). */
+function linkFile(fs, target, link) {
+  try {
+    fs.symlinkSync(target, link, 'file');
+    return true;
+  } catch (err) {
+    if (process.platform === 'win32' && err.code === 'EPERM') return false;
+    throw err;
+  }
+}
 const byName = (g, name) => g.nodes.find((n) => n.name === name);
 const edge = (g, from, to) => g.edges.find((e) => e.from === byName(g, from)?.id && e.to === byName(g, to)?.id);
 
@@ -168,7 +178,7 @@ test('self-hosting compose files: jobs, opt-in profiles and dev copies are not s
   assert.equal(byName(g, 'db').kind, 'library');
 });
 
-test('never reads files outside the project, through ../ paths or symlinks', async () => {
+test('never reads files outside the project, through ../ paths or symlinks', async (t) => {
   const fs = await import('node:fs');
   const os = await import('node:os');
   const { readText } = await import('../src/scan/files.js');
@@ -180,8 +190,8 @@ test('never reads files outside the project, through ../ paths or symlinks', asy
     fs.mkdirSync(path.join(repo, 'app'), { recursive: true });
     fs.writeFileSync(path.join(outside, 'Dockerfile'), 'FROM postgres:16\n');
     fs.writeFileSync(path.join(outside, 'secret.txt'), 'TOKEN=do-not-read\n');
-    fs.symlinkSync(path.join(outside, 'secret.txt'), path.join(repo, 'link.txt'));
-    fs.symlinkSync(outside, path.join(repo, 'linkdir'));
+    if (!linkFile(fs, path.join(outside, 'secret.txt'), path.join(repo, 'link.txt'))) t.diagnostic('file symlinks need a privilege here; checked with a directory junction only');
+    fs.symlinkSync(outside, path.join(repo, 'linkdir'), 'junction'); // the type only matters on Windows, where junctions need no privilege
     fs.writeFileSync(path.join(repo, 'app', 'package.json'), JSON.stringify({ name: 'app', dependencies: { express: '^5.0.0' } }));
     fs.writeFileSync(path.join(repo, 'app', 'server.js'), "import express from 'express';\nexpress().listen(3000);\n");
     // A compose service whose build context points outside the repository.
@@ -200,7 +210,7 @@ test('never reads files outside the project, through ../ paths or symlinks', asy
   }
 });
 
-test('config files that are symlinks to files outside the project are not read', async () => {
+test('config files that are symlinks to files outside the project are not read', async (t) => {
   const fs = await import('node:fs');
   const os = await import('node:os');
   const { loadConfig } = await import('../src/config.js');
@@ -211,7 +221,7 @@ test('config files that are symlinks to files outside the project are not read',
     fs.mkdirSync(repo);
     fs.writeFileSync(path.join(tmp, 'secret.txt'), 'TOKEN=do-not-read-secret\n');
     fs.writeFileSync(path.join(tmp, 'outside.json'), JSON.stringify({ name: 'x', stackmap: { name: 'leaked' } }));
-    fs.symlinkSync(path.join(tmp, 'secret.txt'), path.join(repo, '.stackmap.json'));
+    if (!linkFile(fs, path.join(tmp, 'secret.txt'), path.join(repo, '.stackmap.json'))) return t.skip('this Windows account may not create file symlinks');
     fs.symlinkSync(path.join(tmp, 'outside.json'), path.join(repo, 'package.json'));
     const { config, errors } = loadConfig(repo);
     assert.equal(config.name, null, 'the outside package.json is not applied');

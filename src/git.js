@@ -46,24 +46,41 @@ export function blobUrl(repoUrl, commit, prefix, file, line) {
 
 /**
  * Export the tree at `ref` (limited to the subdirectory `root` lives in) into a temp folder.
- * Uses `git archive`, so nothing in the working tree changes.
+ * Checks the files out through a throwaway index, so the repository's own index and working
+ * tree stay as they are. Unlike `git archive` piped to `tar`, this needs no tar program, works
+ * on Windows accounts that may not create symlinks, and keeps files marked `export-ignore`.
  */
 export function exportRef(root, ref) {
   const top = git(root, ['rev-parse', '--show-toplevel']);
   const prefix = git(root, ['rev-parse', '--show-prefix']).replace(/\/$/, '');
+  let sha;
   try {
-    git(top, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+    sha = git(top, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
   } catch {
     throw new Error(`git ref not found: ${ref}. In CI, fetch it first (for example: git fetch --depth=1 origin ${ref}).`);
   }
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stackmap-'));
-  const tarFile = path.join(dir, 'tree.tar');
-  const args = ['archive', '--format=tar', '-o', tarFile, ref];
-  if (prefix) args.push('--', prefix);
-  git(top, args);
-  execFileSync('tar', ['-xf', tarFile, '-C', dir], { stdio: 'ignore' });
-  fs.rmSync(tarFile);
-  return { dir: prefix ? path.join(dir, prefix) : dir, cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stackmap-'));
+  const cleanup = () => fs.rmSync(tmp, { recursive: true, force: true });
+  try {
+    const dir = path.join(tmp, 'tree');
+    fs.mkdirSync(dir);
+    let tree;
+    try {
+      tree = git(top, ['rev-parse', '--verify', '--quiet', `${sha}:${prefix}`]);
+    } catch {
+      return { dir, cleanup }; // the folder did not exist yet at `ref`: nothing to compare with
+    }
+    const opts = { env: { ...process.env, GIT_INDEX_FILE: path.join(tmp, 'index') } };
+    const config = ['-c', 'core.sparseCheckout=false', '-c', 'core.splitIndex=false', '-c', 'core.longpaths=true'];
+    // Windows needs a special privilege to create symlinks. Write them as plain files there.
+    if (process.platform === 'win32') config.push('-c', 'core.symlinks=false');
+    git(top, [...config, 'read-tree', tree], opts);
+    git(top, [...config, 'checkout-index', '--all', '--force', '--quiet', `--prefix=${dir.replace(/\\/g, '/')}/`], opts);
+    return { dir, cleanup };
+  } catch (err) {
+    cleanup();
+    throw err;
+  }
 }
 
 export function shortSha(sha) {

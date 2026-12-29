@@ -20,13 +20,14 @@ const INSTRUCTIONS =
   'storage and third-party APIs, and which of them talk to each other. Every fact carries file:line evidence. ' +
   'Call stackmap_overview first to understand the system. Use stackmap_lookup before changing how a service talks ' +
   'to a database or API, stackmap_impact to see what breaks if something changes, and stackmap_diff to review ' +
-  'architecture changes on a branch. Cite the file:line evidence when you explain the architecture.';
+  'architecture changes on a branch. Cite the file:line evidence when you explain the architecture. The map is not ' +
+  'complete: static analysis misses some technologies, so something missing from it may still exist in the system.';
 
 const TOOLS = [
   {
     name: 'stackmap_overview',
     title: 'Architecture overview',
-    description: 'The whole system at a glance: every app, service and worker, what each talks to (databases, queues, third-party APIs, other services), deploy targets and env vars, with file:line evidence. Start here.',
+    description: 'The whole system at a glance: the apps, services and workers found, what each talks to (databases, queues, third-party APIs, other services), deploy targets and env vars, with file:line evidence. Start here.',
     inputSchema: { type: 'object', properties: { libraries: { type: 'boolean', description: 'Also list internal libraries (default: folded into the apps that use them).' } } },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
@@ -108,7 +109,8 @@ export function createMcpHandler({ root, configFile }) {
       }
     },
     stackmap_check() {
-      const { config } = loadConfig(root, configFile);
+      const { config, errors, broken } = loadConfig(root, configFile);
+      if (broken) return text(errors.map((e) => `Config error: ${e}`).join('\n'), true);
       if (!config.rules.length) return text('No rules in .stackmap.json. Example: {"rules":[{"deny":"kind:app -> category:database","message":"Frontends go through the API"}]}');
       const res = checkRules(graph(), config.rules);
       if (res.ok) return text(`All ${res.checked} rule(s) pass.`);

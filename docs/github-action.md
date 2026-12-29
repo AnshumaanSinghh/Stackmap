@@ -23,7 +23,7 @@ On pull requests, the action:
 1. maps the pull request and its base commit (it fetches the base commit itself, so the default shallow checkout is enough);
 2. posts one comment listing new and removed services, data stores, third-party APIs and connections, with a Mermaid diagram of the change, and keeps that comment updated on later pushes;
 3. writes the map and the changes to the job summary;
-4. checks the `rules` in `.stackmap.json`, if there are any, and annotates violations on the lines that caused them.
+4. checks the `rules` in `.stackmap.json`, if there are any, and annotates violations on the lines that caused them. A `.stackmap.json` that cannot be parsed fails the step.
 
 Pull requests that do not change the architecture get no comment. If an earlier push had changes and a later push removed them, the existing comment is updated to say so.
 
@@ -108,7 +108,7 @@ GitHub gives pull requests from forks a read-only token, so the comment cannot b
 Any CI can run the CLI:
 
 ```bash
-npx stackmap-cli diff origin/main -f md > stackmap-diff.md   # Markdown for a comment
-npx stackmap-cli check                                       # rules, exit 1 on violations
-npx stackmap-cli readme --check                              # README diagram is current
+npx stackmap-cli diff origin/main -o stackmap-diff.md   # Markdown for a comment
+npx stackmap-cli check                                  # rules, exit 1 on violations
+npx stackmap-cli readme --check                         # README diagram is current
 ```

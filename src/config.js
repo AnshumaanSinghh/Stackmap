@@ -9,7 +9,7 @@ export const CONFIG_FILES = ['.stackmap.json', 'stackmap.config.json'];
 
 const KNOWN_KEYS = new Set(['$schema', 'name', 'ignore', 'include', 'hide', 'labels', 'technologies', 'nodes', 'edges', 'rules', 'readme']);
 
-/** @returns {{ config: object, file: string|null, errors: string[] }} */
+/** @returns {{ config: object, file: string|null, errors: string[], broken?: boolean }} `broken`: the config exists or was asked for, but could not be read */
 export function loadConfig(root, explicit) {
   const errors = [];
   const candidates = explicit ? [explicit] : CONFIG_FILES;
@@ -22,7 +22,7 @@ export function loadConfig(root, explicit) {
         errors.push(`Config file not found: ${explicit}`);
         continue;
       }
-      text = fs.readFileSync(file, 'utf8');
+      text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
     } else {
       // Files found in the repository are read only if they really are inside it (not a
       // symlink to somewhere else on the machine).
@@ -31,12 +31,14 @@ export function loadConfig(root, explicit) {
     }
     try {
       const config = JSON.parse(text);
-      return { config: normalise(config, errors, text), file: path.relative(root, file) || name, errors };
+      const broken = config?.rules != null && !Array.isArray(config.rules);
+      return { config: normalise(config, errors, text), file: path.relative(root, file) || name, errors, broken };
     } catch (err) {
       errors.push(`${name}: ${err.message}`);
-      return { config: normalise({}, errors, ''), file: null, errors };
+      return { config: normalise({}, errors, ''), file: null, errors, broken: true };
     }
   }
+  if (explicit) return { config: normalise({}, errors, ''), file: null, errors, broken: true };
   try {
     const pkg = JSON.parse(readText(root, 'package.json') ?? '');
     if (pkg.stackmap && typeof pkg.stackmap === 'object') {

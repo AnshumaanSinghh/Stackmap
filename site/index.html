@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stackmap · Architecture diagrams drawn from your code</title>
-<meta name="description" content="Stackmap maps every service, database, queue and third-party API in your codebase, and links each one to the line of code that proves it. One command, zero dependencies, nothing uploaded.">
+<meta name="description" content="Stackmap maps the services, databases, queues and third-party APIs it finds in your code, and links each one to the line behind it. One command, zero dependencies, nothing uploaded.">
 <link rel="canonical" href="https://anshumaansinghh.github.io/Stackmap/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Stackmap: the architecture diagram that draws itself">
-<meta property="og:description" content="Every service, database, queue and third-party API in your repo, on one map, with a link to the code behind each box. npx stackmap-cli">
+<meta property="og:description" content="The services, databases, queues and third-party APIs in your repo, on one map, with a link to the code behind each box. npx stackmap-cli">
 <meta property="og:url" content="https://anshumaansinghh.github.io/Stackmap/">
 <meta property="og:image" content="https://anshumaansinghh.github.io/Stackmap/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -108,7 +108,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <header class="hero"><div class="wrap">
   <span class="eyebrow">Open source · MIT · zero dependencies</span>
   <h1>The architecture diagram that draws itself.</h1>
-  <p class="lede">Stackmap reads your code and maps every service, database, queue and third-party API, then links each box and arrow to the exact line that proves it. One command. No AI, no account, nothing uploaded.</p>
+  <p class="lede">Stackmap reads your code and maps the services, databases, queues and third-party APIs it finds, then links each box and arrow to the line behind it. One command. No AI, no account, nothing uploaded.</p>
   <div class="cta">
     <div class="cmd"><span><span class="dollar">$</span> npx stackmap-cli</span><button id="copy" type="button">Copy</button></div>
     <a class="btn" href="#gallery">See real maps</a>
@@ -121,10 +121,10 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 </div></header>
 
 <section id="features"><div class="wrap">
-  <h2>Everything your system talks to, with receipts</h2>
-  <p class="sub">The real architecture lives in manifests, compose files, env templates, infrastructure code and imports. Stackmap reads all of it, so the map matches the code you ship today.</p>
+  <h2>What your system talks to, with receipts</h2>
+  <p class="sub">The real architecture lives in manifests, compose files, env templates, infrastructure code and imports. Stackmap reads them all, so the map follows the code you ship today.</p>
   <div class="grid">
-    <div class="feature"><h3>Every box has a receipt</h3><p>Click a database and see every service that uses it, through which ORM, with the import lines and a link to them on GitHub. AI-drawn diagrams guess; Stackmap only draws what it can prove.</p><pre>$ npx stackmap-cli why stripe</pre></div>
+    <div class="feature"><h3>Every box has a receipt</h3><p>Click a database and see which services use it, through which ORM, with the import lines and a link to them on GitHub. AI-drawn diagrams guess; Stackmap draws only what it has evidence for.</p><pre>$ npx stackmap-cli why stripe</pre></div>
     <div class="feature"><h3>A README diagram that never goes stale</h3><p>Keep a Mermaid diagram between two markers in your README. GitHub renders it natively, and CI fails when the code and the diagram disagree.</p><pre>$ npx stackmap-cli readme --check</pre></div>
     <div class="feature"><h3>Architecture review on every pull request</h3><p>The GitHub Action comments when a pull request adds a database, a service-to-service call or a new third-party API, with a diagram of just the change.</p><pre>- uses: AnshumaanSinghh/Stackmap@v1</pre></div>
     <div class="feature"><h3>Rules your CI enforces</h3><p>"Frontends never touch the database." "Only the API calls AI providers." Write it once in <code>.stackmap.json</code>; violations are annotated on the line that caused them.</p><pre>{ "deny": "kind:app -> category:database" }</pre></div>
@@ -223,6 +223,11 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
   </div>
 </div></section>
 
+<section id="accuracy"><div class="wrap">
+  <h2>How accurate it is</h2>
+  <p class="sub">In a hand check of 30 open-source apps, 92% of Stackmap's findings were right, and it found 49% of the technologies those apps use. Treat the map as a well-evidenced start, not a complete inventory: check it with someone who knows the code. <a href="https://anshumaansinghh.github.io/stack-census/methodology.html#accuracy">How it was checked, with every miss</a>.</p>
+</div></section>
+
 <section id="compare"><div class="wrap">
   <h2>How it compares</h2>
   <p class="sub">Stackmap answers the question new teammates, reviewers and auditors ask: what is this system made of, and what does it talk to?</p>
@@ -230,7 +235,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
     <thead><tr><th></th><th>Stackmap</th><th>Hand-drawn</th><th>Diagrams as code</th><th>AI generators</th><th>Import graphs</th></tr></thead>
     <tbody>
       <tr><td>Draws itself from the code</td><td class="y us">✓</td><td class="n">✗</td><td class="n">✗</td><td class="y">✓</td><td class="y">✓</td></tr>
-      <tr><td>Services, databases, queues, third-party APIs</td><td class="y us">✓</td><td class="y">✓</td><td class="y">✓</td><td>partly</td><td class="n">files only</td></tr>
+      <tr><td>Services, databases, queues, third-party APIs</td><td class="us"><a href="#accuracy">about half</a></td><td class="y">✓</td><td class="y">✓</td><td>partly</td><td class="n">files only</td></tr>
       <tr><td>Every box links to the code behind it</td><td class="y us">✓</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td><td class="y">✓</td></tr>
       <tr><td>Deterministic</td><td class="y us">✓</td><td>n/a</td><td class="y">✓</td><td class="n">✗</td><td class="y">✓</td></tr>
       <tr><td>Code stays on your machine</td><td class="y us">✓</td><td class="y">✓</td><td class="y">✓</td><td>usually not</td><td class="y">✓</td></tr>

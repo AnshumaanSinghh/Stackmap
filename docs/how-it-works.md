@@ -45,6 +45,7 @@ Internal libraries that other units import are folded into those units in the de
 
 ## Limits
 
+- It does not find everything. In a hand check of 30 open-source apps, 92% of findings were right (114 of 124) and Stackmap found 49% of the technologies the apps use (114 of 231). See [How accurate is it?](../README.md#how-accurate-is-it)
 - Dynamic configuration Stackmap cannot read statically (a service URL fetched from a secrets manager at runtime) is invisible. Add it in [`.stackmap.json`](config.md).
 - Languages without manifest support (Dart, Swift, C/C++) are not mapped yet. Contributions welcome.
 - Very large repositories are read with a budget of 6,000 source files per unit and 60,000 in total; Stackmap warns when it hits the budget.

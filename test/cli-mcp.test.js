@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { main, parseArgs } from '../src/cli.js';
+import { main, openCommand, parseArgs } from '../src/cli.js';
+import { exportRef } from '../src/git.js';
 import { createMcpHandler } from '../src/mcp.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +30,7 @@ function capture() {
 test('parseArgs', () => {
   assert.deepEqual(parseArgs(['why', 'stripe', '-f', 'json', '--libraries', '--out=x.md']), { _: ['why', 'stripe'], format: 'json', libraries: true, out: 'x.md' });
   assert.throws(() => parseArgs(['--format']), /needs a value/);
+  assert.throws(() => parseArgs(['readme', '--chekc', '.']), /Unknown option --chekc/);
 });
 
 test('cli: mermaid to stdout', async () => {
@@ -93,6 +95,80 @@ test('cli: diff against a git ref in a real repo', () => {
   const md = execFileSync(process.execPath, [BIN, 'diff', 'HEAD', dir, '-f', 'md'], { encoding: 'utf8' });
   assert.match(md, /New data stores[\s\S]*Meilisearch/);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('exportRef: symlinks, export-ignore and new folders, without touching the repository', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stackmap-export-'));
+  try {
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: tmp, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], input: '../outside' }).trim();
+    git('init', '-q');
+    fs.writeFileSync(path.join(tmp, '.gitattributes'), 'docker-compose.yml export-ignore\n');
+    fs.writeFileSync(path.join(tmp, 'docker-compose.yml'), 'services:\n  db:\n    image: postgres:16\n');
+    fs.mkdirSync(path.join(tmp, 'app'));
+    fs.writeFileSync(path.join(tmp, 'app', 'go.mod'), 'module app\n');
+    git('add', '-A');
+    // Commit a symlink without creating one on disk (Windows needs a privilege for that).
+    git('update-index', '--add', '--cacheinfo', `120000,${git('hash-object', '-w', '--stdin')},link`);
+    git('commit', '-qm', 'base');
+    fs.mkdirSync(path.join(tmp, 'later'));
+    fs.writeFileSync(path.join(tmp, 'later', 'new.txt'), 'x\n');
+    git('add', 'later');
+    const before = git('status', '--porcelain');
+
+    const all = exportRef(tmp, 'HEAD');
+    assert.ok(fs.existsSync(path.join(all.dir, 'docker-compose.yml')), 'export-ignore does not hide files from a diff');
+    assert.ok(fs.existsSync(path.join(all.dir, 'app', 'go.mod')));
+    assert.ok(!fs.existsSync(path.join(all.dir, 'later')), 'only what the ref holds');
+    all.cleanup();
+    assert.ok(!fs.existsSync(all.dir));
+
+    const sub = exportRef(path.join(tmp, 'app'), 'HEAD');
+    assert.deepEqual(fs.readdirSync(sub.dir), ['go.mod'], 'a subfolder is exported on its own');
+    sub.cleanup();
+    const fresh = exportRef(path.join(tmp, 'later'), 'HEAD');
+    assert.deepEqual(fs.readdirSync(fresh.dir), [], 'a folder that is new since the ref compares with nothing');
+    fresh.cleanup();
+    assert.equal(git('status', '--porcelain'), before, 'the index and working tree are untouched');
+    assert.throws(() => exportRef(tmp, 'no-such-ref'), /git ref not found: no-such-ref/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('cli: a broken config fails the check instead of passing it', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stackmap-cli-'));
+  try {
+    const run = async (...args) => {
+      const c = capture();
+      return [await main(['check', dir, ...args], c.io), c.err];
+    };
+    fs.writeFileSync(path.join(dir, '.stackmap.json'), '{ "rules": [ { "deny": "a -> b" }, ] }');
+    let [code, err] = await run();
+    assert.equal(code, 1);
+    assert.match(err, /config error: \.stackmap\.json/);
+    const mcp = createMcpHandler({ root: dir })({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'stackmap_check' } });
+    assert.equal(mcp.result.isError, true);
+    fs.writeFileSync(path.join(dir, '.stackmap.json'), '{ "rules": { "deny": "a -> b" } }');
+    [code, err] = await run();
+    assert.equal(code, 1);
+    assert.match(err, /"rules" must be an array/);
+    [code, err] = await run('--config', 'missing.json');
+    assert.equal(code, 1);
+    assert.match(err, /Config file not found/);
+    // No config at all is fine, and so is one saved with a byte order mark (Windows PowerShell).
+    fs.rmSync(path.join(dir, '.stackmap.json'));
+    assert.equal((await run())[0], 0);
+    fs.writeFileSync(path.join(dir, 'bom.json'), '\uFEFF{ "rules": [ { "deny": "kind:app -> category:database" } ] }');
+    assert.equal((await run('--config', 'bom.json'))[0], 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('cli: opens paths with spaces and shell characters on every platform', () => {
+  assert.deepEqual(openCommand('/tmp/a b&c.html', 'darwin').slice(0, 2), ['open', ['/tmp/a b&c.html']]);
+  assert.deepEqual(openCommand('/tmp/a b&c.html', 'linux').slice(0, 2), ['xdg-open', ['/tmp/a b&c.html']]);
+  assert.deepEqual(openCommand('C:\\R&D\\a b.html', 'win32'), ['cmd.exe', ['/d', '/s', '/c', '"start "" "C:\\R&D\\a b.html""'], { windowsVerbatimArguments: true }]);
 });
 
 test('mcp: initialize, list, call', () => {

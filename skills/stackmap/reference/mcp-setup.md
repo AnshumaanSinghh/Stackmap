@@ -10,6 +10,8 @@ Every agent below runs the same command: `npx -y stackmap-cli@1.0.1 mcp`.
 claude mcp add stackmap -- npx -y stackmap-cli@1.0.1 mcp
 ```
 
+On Windows, if an agent cannot start `npx`, run it through `cmd`: command `cmd`, arguments `/c`, `npx`, `-y`, `stackmap-cli@1.0.1`, `mcp`.
+
 ## Cursor
 
 `.cursor/mcp.json` in the project, or `~/.cursor/mcp.json` for all projects:

@@ -5,7 +5,7 @@ description: Maps what a codebase is really made of (apps, services, workers, da
 
 # Stackmap: the architecture map, with receipts
 
-Stackmap reads a repository's package manifests, imports, docker-compose and Kubernetes files, Terraform, `.env.example` templates and ORM config. From them it builds a map of the system: every app, service and worker, and every database, cache, queue, storage bucket and third-party API they use, each with the file and line that put it on the map. It is deterministic static analysis, not an AI model: the same code always gives the same map.
+Stackmap reads a repository's package manifests, imports, docker-compose and Kubernetes files, Terraform, `.env.example` templates and ORM config. From them it builds a map of the system: the apps, services and workers, and the databases, caches, queues, storage buckets and third-party APIs they use, each with the file and line that put it on the map. It is deterministic static analysis, not an AI model: the same code always gives the same map.
 
 ## How this skill runs Stackmap
 
@@ -139,7 +139,7 @@ Write files into the repository only when the user asks for them.
   - a Dockerfile that compose does not reference;
   - git submodules that are not checked out;
   - source code in languages Stackmap does not read. It reads JavaScript and TypeScript, Python, Go, Rust, Ruby, PHP, Java and Kotlin, C# and .NET, and Elixir; for other languages it maps only manifests, compose files and configuration.
-- **Missing from the map is not missing from the system.** If the user confirms something exists, offer to record it in `.stackmap.json` with `nodes` and `edges` (see `reference/config.md`). The map then marks it as coming from config.
+- **Missing from the map is not missing from the system.** In a hand check of 30 open-source apps, 92% of findings were right, but Stackmap found only 49% of the technologies the apps use. Never call the map complete. If the user confirms something exists, offer to record it in `.stackmap.json` with `nodes` and `edges` (see `reference/config.md`). The map then marks it as coming from config.
 
 ## Optional: a persistent MCP server
 

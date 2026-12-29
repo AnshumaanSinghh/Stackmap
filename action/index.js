@@ -122,8 +122,13 @@ async function main() {
 
   // ---------------------------------------------------------------- rules
   if (bool('check', true)) {
-    const { config } = loadConfig(root, configFile);
-    if (config.rules.length) {
+    const { config, errors, broken } = loadConfig(root, configFile);
+    if (broken) {
+      // A typo in the config must not switch the rules off without anyone noticing.
+      for (const e of errors) log.error(`Config: ${e}`);
+      setOutput('violations', '0');
+      failed = true;
+    } else if (config.rules.length) {
       log.group('Checking architecture rules');
       const res = checkRules(head, config.rules);
       for (const e of res.errors) log.error(`Config: ${e}`);

@@ -42,7 +42,7 @@ All commands run as `npx -y stackmap-cli@1.0.1 <command> [options] [path]`, or `
 
 | Command | 0 | 1 |
 |---|---|---|
-| `check` | All rules pass, or there are no rules | A rule is violated, or a rule cannot be parsed |
+| `check` | All rules pass, or there are no rules | A rule is violated, or a rule or the config file cannot be read |
 | `readme --check` | The diagram is current | The diagram is missing or out of date |
 | `why` | Found | Nothing matches the name |
 | all | Success | |

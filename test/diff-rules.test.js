@@ -91,6 +91,21 @@ test('readme: inserts, updates in place, and detects drift', () => {
   }
 });
 
+test('readme: a file checked out with CRLF line endings is not out of date', () => {
+  const dir = copyFixture('saas');
+  const file = path.join(dir, 'README.md');
+  try {
+    const g = scan(dir, { git: false });
+    fs.writeFileSync(file, '# Acme\r\n\r\nHello.\r\n');
+    assert.equal(updateReadme(dir, g).status, 'inserted');
+    const text = fs.readFileSync(file, 'utf8');
+    assert.ok(!/[^\r]\n/.test(text), 'the file keeps one kind of line ending');
+    assert.equal(updateReadme(dir, g, { check: true }).status, 'unchanged');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('config: custom nodes, edges, labels and hide', () => {
   const dir = copyFixture('saas');
   try {
