@@ -12,14 +12,14 @@ Stackmap reads a repository's package manifests, imports, docker-compose and Kub
 From the repository root:
 
 ```bash
-npx -y stackmap-cli@1.0.1 <command>
+npx -y stackmap-cli@1.1.0 <command>
 ```
 
 - **Pinned version.** The exact version is pinned, so what runs is the code this skill was written and tested against. `-y` lets npx start without an interactive prompt, which an agent cannot answer.
 - **What touches the network.** npx downloads the open-source `stackmap-cli` package (MIT, zero dependencies) from the npm registry on first use, and checks the registry each time it starts. Stackmap itself makes no network requests, never runs the project's code, and never reads `.env` or other secret files. From `.env.example`-style templates it keeps variable names, never values.
-- **No network at all.** If the user prefers it, install once with `npm install -g stackmap-cli@1.0.1`, then use `stackmap` wherever this skill says `npx -y stackmap-cli@1.0.1`.
+- **No network at all.** If the user prefers it, install once with `npm install -g stackmap-cli@1.1.0`, then use `stackmap` wherever this skill says `npx -y stackmap-cli@1.1.0`.
 - **Requirements:** Node.js 20 or later.
-- **Another folder:** pass its path as the last argument, for example `npx -y stackmap-cli@1.0.1 why redis services/api`.
+- **Another folder:** pass its path as the last argument, for example `npx -y stackmap-cli@1.1.0 why redis services/api`.
 - **Always give a subcommand or a format.** Run bare, Stackmap writes an HTML map and opens a browser. Use a subcommand, or `-f md -o -` / `-f json -o -` to print to the terminal. Ignore the "Regenerate with …" hint at the top of Stackmap's Markdown output, and use the commands in this skill instead.
 
 ## When to use it
@@ -34,7 +34,7 @@ npx -y stackmap-cli@1.0.1 <command>
 ## 1. Map the system
 
 ```bash
-npx -y stackmap-cli@1.0.1 -f md -o -
+npx -y stackmap-cli@1.1.0 -f md -o -
 ```
 
 This prints a Markdown inventory. It starts with a Mermaid diagram, then lists each app, service and worker with its frameworks, what it talks to, its environment variables, its deploy targets and the evidence lines. For machine reading, use `-f json -o -` (schema `stackmap/1`).
@@ -44,7 +44,7 @@ Report back in this order: the running parts (apps, services, workers), the data
 ## 2. Explain one component and what depends on it
 
 ```bash
-npx -y stackmap-cli@1.0.1 why <name>
+npx -y stackmap-cli@1.1.0 why <name>
 ```
 
 `<name>` is either a technology on the map (`postgresql`, `mongodb`, `redis`, `stripe`, `openai`) or one of the project's own apps, services or workers, given by name, folder or own package name (`api`, `apps/web`). It is not a dependency's package name (`mongoose` will not match; use `mongodb`), and not a file path. If nothing matches, the error lists the names that do.
@@ -65,7 +65,7 @@ The output shows:
 ## 3. Review what a branch changes in the architecture
 
 ```bash
-npx -y stackmap-cli@1.0.1 diff <base>
+npx -y stackmap-cli@1.1.0 diff <base>
 ```
 
 `<base>` is a git ref such as `main` or `origin/main`, and the working tree is compared against it. Add `--head <ref>` to compare two refs instead. Lines starting with `+` and `-` are added and removed services, data stores, third-party APIs and connections, each with its `file:line`.
@@ -78,8 +78,8 @@ In a review, call out explicitly:
 If there is no git history, save a baseline before the change and compare against it afterwards. Keep the baseline file outside the repository, so it is never committed:
 
 ```bash
-npx -y stackmap-cli@1.0.1 -f json -o <outside-the-repo>/stackmap-base.json
-npx -y stackmap-cli@1.0.1 diff <outside-the-repo>/stackmap-base.json
+npx -y stackmap-cli@1.1.0 -f json -o <outside-the-repo>/stackmap-base.json
+npx -y stackmap-cli@1.1.0 diff <outside-the-repo>/stackmap-base.json
 ```
 
 ## 4. Keep an architecture diagram in the README
@@ -87,11 +87,11 @@ npx -y stackmap-cli@1.0.1 diff <outside-the-repo>/stackmap-base.json
 Ask the user before writing to their README. Then:
 
 ```bash
-npx -y stackmap-cli@1.0.1 readme
+npx -y stackmap-cli@1.1.0 readme
 ```
 
 This adds or refreshes a Mermaid diagram between `<!-- stackmap:start -->` and `<!-- stackmap:end -->` markers. GitHub renders the diagram natively.
-- `npx -y stackmap-cli@1.0.1 readme --check` writes nothing and exits with code 1 when the diagram is out of date, which suits CI.
+- `npx -y stackmap-cli@1.1.0 readme --check` writes nothing and exits with code 1 when the diagram is out of date, which suits CI.
 - `--file docs/ARCHITECTURE.md` targets another Markdown file.
 
 ## 5. Enforce architecture rules
@@ -108,7 +108,7 @@ Rules live in `.stackmap.json` at the project root:
 ```
 
 ```bash
-npx -y stackmap-cli@1.0.1 check
+npx -y stackmap-cli@1.1.0 check
 ```
 
 Every violation prints its message and the `file:line` that caused it. The command exits with code 1 on any violation, and also when a rule cannot be parsed, so it can fail CI. Selectors and rule types are in `reference/rules.md`.
@@ -117,11 +117,11 @@ Every violation prints its message and the `file:line` that caused it. The comma
 
 | Need | Command |
 |---|---|
-| Static image for docs or slides | `npx -y stackmap-cli@1.0.1 -f svg -o docs/architecture.svg` |
-| Mermaid text | `npx -y stackmap-cli@1.0.1 -f mermaid -o -` |
-| Graphviz | `npx -y stackmap-cli@1.0.1 -f dot -o -` |
-| Interactive map as a file | `npx -y stackmap-cli@1.0.1 -o architecture.html --no-open` |
-| An inventory file to keep as agent context | `npx -y stackmap-cli@1.0.1 -f md -o STACK.md` |
+| Static image for docs or slides | `npx -y stackmap-cli@1.1.0 -f svg -o docs/architecture.svg` |
+| Mermaid text | `npx -y stackmap-cli@1.1.0 -f mermaid -o -` |
+| Graphviz | `npx -y stackmap-cli@1.1.0 -f dot -o -` |
+| Interactive map as a file | `npx -y stackmap-cli@1.1.0 -o architecture.html --no-open` |
+| An inventory file to keep as agent context | `npx -y stackmap-cli@1.1.0 -f md -o STACK.md` |
 
 Write files into the repository only when the user asks for them.
 

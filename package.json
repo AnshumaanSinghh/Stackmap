@@ -1,6 +1,6 @@
 {
   "name": "stackmap-cli",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Architecture diagrams generated from your code. Maps the services, databases, queues and third-party APIs it finds, with a file:line receipt for each one. Interactive map, Mermaid for your README, PR architecture diffs, MCP server. Zero dependencies.",
   "type": "module",
   "bin": {

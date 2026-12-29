@@ -14,7 +14,7 @@ Rules turn a team's conventions into checks that run in CI. Put them in `.stackm
 }
 ```
 
-Run them with `npx -y stackmap-cli@1.0.1 check`. Each violation prints the message and the `file:line` that caused it. The command exits with code 1 when anything is violated, or when a rule cannot be parsed. In GitHub Actions, violations also appear as annotations on the pull request.
+Run them with `npx -y stackmap-cli@1.1.0 check`. Each violation prints the message and the `file:line` that caused it. The command exits with code 1 when anything is violated, or when a rule cannot be parsed. In GitHub Actions, violations also appear as annotations on the pull request.
 
 ## Rule types
 
@@ -46,4 +46,4 @@ Separate several selectors with commas: `"kind:service, kind:worker"`.
 - No service reads another service's database: `{ "deny": "billing -> tech:mongodb" }`
 - Every service has monitoring: `{ "require": "kind:service -> category:observability" }`
 
-Run `npx -y stackmap-cli@1.0.1 check` once after writing rules, to confirm they parse and pass or fail as intended.
+Run `npx -y stackmap-cli@1.1.0 check` once after writing rules, to confirm they parse and pass or fail as intended.

@@ -1,6 +1,6 @@
 # Stackmap commands
 
-All commands run as `npx -y stackmap-cli@1.0.1 <command> [options] [path]`, or `stackmap <command> …` after `npm install -g stackmap-cli@1.0.1`. `path` defaults to the current folder.
+All commands run as `npx -y stackmap-cli@1.1.0 <command> [options] [path]`, or `stackmap <command> …` after `npm install -g stackmap-cli@1.1.0`. `path` defaults to the current folder.
 
 | Command | What it does |
 |---|---|

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - Fixed: `stackmap diff`, the MCP `stackmap_diff` tool and the GitHub Action no longer need a `tar` program. On Windows, `diff` failed when Git's own `tar` came first on the PATH.
 - Fixed: files marked `export-ignore` in `.gitattributes` no longer show up as added in every diff, and a folder that is new since the base ref is compared with nothing instead of failing.

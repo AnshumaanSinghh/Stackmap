@@ -2,22 +2,22 @@
 
 Set this up only when the user asks for it. The server speaks the Model Context Protocol over stdio, and maps the folder it is started in (or a path given as the last argument). Like the CLI, it reads the code locally, makes no network requests and never reads secret files.
 
-Every agent below runs the same command: `npx -y stackmap-cli@1.0.1 mcp`.
+Every agent below runs the same command: `npx -y stackmap-cli@1.1.0 mcp`.
 
 ## Claude Code
 
 ```bash
-claude mcp add stackmap -- npx -y stackmap-cli@1.0.1 mcp
+claude mcp add stackmap -- npx -y stackmap-cli@1.1.0 mcp
 ```
 
-On Windows, if an agent cannot start `npx`, run it through `cmd`: command `cmd`, arguments `/c`, `npx`, `-y`, `stackmap-cli@1.0.1`, `mcp`.
+On Windows, if an agent cannot start `npx`, run it through `cmd`: command `cmd`, arguments `/c`, `npx`, `-y`, `stackmap-cli@1.1.0`, `mcp`.
 
 ## Cursor
 
 `.cursor/mcp.json` in the project, or `~/.cursor/mcp.json` for all projects:
 
 ```json
-{ "mcpServers": { "stackmap": { "command": "npx", "args": ["-y", "stackmap-cli@1.0.1", "mcp"] } } }
+{ "mcpServers": { "stackmap": { "command": "npx", "args": ["-y", "stackmap-cli@1.1.0", "mcp"] } } }
 ```
 
 ## VS Code (GitHub Copilot agent mode)
@@ -25,7 +25,7 @@ On Windows, if an agent cannot start `npx`, run it through `cmd`: command `cmd`,
 `.vscode/mcp.json` in the project:
 
 ```json
-{ "servers": { "stackmap": { "type": "stdio", "command": "npx", "args": ["-y", "stackmap-cli@1.0.1", "mcp"] } } }
+{ "servers": { "stackmap": { "type": "stdio", "command": "npx", "args": ["-y", "stackmap-cli@1.1.0", "mcp"] } } }
 ```
 
 ## Windsurf
@@ -33,7 +33,7 @@ On Windows, if an agent cannot start `npx`, run it through `cmd`: command `cmd`,
 `~/.codeium/windsurf/mcp_config.json`:
 
 ```json
-{ "mcpServers": { "stackmap": { "command": "npx", "args": ["-y", "stackmap-cli@1.0.1", "mcp"] } } }
+{ "mcpServers": { "stackmap": { "command": "npx", "args": ["-y", "stackmap-cli@1.1.0", "mcp"] } } }
 ```
 
 ## Codex CLI
@@ -43,7 +43,7 @@ On Windows, if an agent cannot start `npx`, run it through `cmd`: command `cmd`,
 ```toml
 [mcp_servers.stackmap]
 command = "npx"
-args = ["-y", "stackmap-cli@1.0.1", "mcp"]
+args = ["-y", "stackmap-cli@1.1.0", "mcp"]
 ```
 
 ## Gemini CLI
@@ -51,12 +51,12 @@ args = ["-y", "stackmap-cli@1.0.1", "mcp"]
 `~/.gemini/settings.json`:
 
 ```json
-{ "mcpServers": { "stackmap": { "command": "npx", "args": ["-y", "stackmap-cli@1.0.1", "mcp"] } } }
+{ "mcpServers": { "stackmap": { "command": "npx", "args": ["-y", "stackmap-cli@1.1.0", "mcp"] } } }
 ```
 
 ## Any other MCP client
 
-Add a stdio server with command `npx` and arguments `-y`, `stackmap-cli@1.0.1`, `mcp`. Agents change where they keep this setting between versions. If a file above is not picked up, use the agent's own "add MCP server" command or settings screen with the same command and arguments.
+Add a stdio server with command `npx` and arguments `-y`, `stackmap-cli@1.1.0`, `mcp`. Agents change where they keep this setting between versions. If a file above is not picked up, use the agent's own "add MCP server" command or settings screen with the same command and arguments.
 
 ## The tools
 
